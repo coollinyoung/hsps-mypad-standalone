@@ -1,0 +1,204 @@
+/** 真實瀏覽器 + 明確模擬的新北回應；只測 MyPad 流程，不代表官方帳號已登入。 */
+import test from "node:test";
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+import { mkdirSync } from "node:fs";
+import path from "node:path";
+import { startServer } from "../src/server/server.mjs";
+import { randomId, hash } from "../src/server/database.mjs";
+import { OPENID_NS, NTPC_ENDPOINT } from "../src/server/ntpc-openid.mjs";
+import { temporary, vault, teacher } from "./helpers.mjs";
+
+async function environment(t, blank = false, role = "教師") {
+  const service = await startServer({
+    directory: temporary(),
+    dist: path.resolve("dist"),
+    port: 0,
+    host: "127.0.0.1",
+    vault,
+    authOptions: { verifyNtpc: async () => true },
+  });
+  t.after(() => service.close());
+  if (!blank) {
+    service.boards.initialize(teacher);
+  }
+  const browser = await chromium.launch({ channel: "chrome", headless: true });
+  t.after(() => browser.close());
+  const page = await browser.newPage({
+    viewport: { width: 1280, height: 900 },
+  });
+  page.setDefaultTimeout(10000);
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("https://openid.ntpc.edu.tw/**", (route) => {
+    const original = new URL(route.request().url()),
+      target = new URL(original.searchParams.get("openid.return_to"));
+    const p = {
+      "openid.ns": OPENID_NS,
+      "openid.mode": "id_res",
+      "openid.op_endpoint": NTPC_ENDPOINT,
+      "openid.return_to": target.href,
+      "openid.claimed_id": "https://openid.ntpc.edu.tw/fake-ui-user",
+      "openid.identity": "https://openid.ntpc.edu.tw/fake-ui-user",
+      "openid.assoc_handle": "fake",
+      "openid.response_nonce": new Date().toISOString() + randomId(),
+      "openid.sig": "fake-test-signature",
+      "openid.ns.sreg": "http://openid.net/extensions/sreg/1.1",
+      "openid.sreg.fullname": role === "學生" ? "新北測試學生" : "新北測試老師",
+      "openid.sreg.email": role === "學生" ? "" : "test@example.test",
+      "openid.sreg.timezone": JSON.stringify([{ role, name: "測試學校" }]),
+    };
+    p["openid.signed"] = Object.keys(p)
+      .filter((k) => !["openid.ns", "openid.mode", "openid.sig"].includes(k))
+      .map((k) => k.slice(7))
+      .join(",");
+    for (const [k, v] of Object.entries(p)) target.searchParams.set(k, v);
+    return route.fulfill({
+      contentType: "text/html;charset=utf-8",
+      body: `<h1>模擬新北驗證頁</h1><a id="test-return" href="${target.href.replaceAll("&", "&amp;")}">完成測試驗證</a>`,
+    });
+  });
+  return { service, page, errors };
+}
+
+test("browser: NTPC owner begins immediately, hides login after success and survives refresh", async (t) => {
+  const { service, page, errors } = await environment(t, true);
+  const url = service.auth.prepareNtpcOwner(service.localUrl.slice(0, -1));
+  await page.goto(url);
+  await page.locator("#test-return").waitFor();
+  await page.locator("#test-return").click();
+  await page.locator("#homeGrid .home-card").first().waitFor();
+  assert.equal(await page.locator("#ntpcLoginButton").isVisible(), false);
+  assert.equal(await page.locator("#loginButton").isVisible(), false);
+  assert.equal(await page.locator("#accountName").innerText(), "新北測試老師");
+  await page.reload();
+  await page.locator("#homeGrid .home-card").first().waitFor();
+  assert.equal(await page.locator("#homeTotal").innerText(), "1");
+  assert.equal(service.store.setting("owner").authProvider, "ntpc");
+  // 教師明確從課程連結重新登入，仍保留課程目的地。
+  await page.locator("#homeLogout").click();
+  await page.goto(service.localUrl + "?view=board");
+  await page.locator("#ntpcLoginButton").click();
+  await page.locator("#test-return").click();
+  await page.locator("#board:not([hidden])").waitFor();
+  assert.equal(await page.locator("#teacherHome").isVisible(), false);
+  await page.locator("#teacherHomeButton").click();
+  await page.waitForURL((url) => url.searchParams.get("view") === "home");
+  await page.reload();
+  await page.locator("#homeGrid .home-card").first().waitFor();
+  assert.deepEqual(errors, []);
+});
+
+test("browser: simulated NTPC student joins by code, submits and keeps post after refresh and fresh login", async (t) => {
+  const { service, page, errors } = await environment(t, true, "學生");
+  // 不啟用 Google，確認無 Email 的新北學生能走完整投稿流程；官方驗簽仍為明確的測試替身。
+  const owner = {
+    ...teacher,
+    sub: "ntpc:synthetic-owner",
+    emailVerified: false,
+    authProvider: "ntpc",
+  };
+  service.boards.initialize(owner);
+  const course = service.boards.call(
+    "",
+    "createBlankBoard",
+    [{ operationId: randomId(), title: "新北學生獨立測試課程" }],
+    owner,
+    service.localUrl,
+  );
+  const second = service.boards.call("", "createBlankBoard",
+    [{ operationId: randomId(), title: "學生第二門課程" }], owner, service.localUrl);
+  const privateCourse = service.boards.call("", "createBlankBoard",
+    [{ operationId: randomId(), title: "未加入的私人課程" }], owner, service.localUrl);
+  const originalPrivate = JSON.stringify(service.store.board(privateCourse.boardId));
+  // 全新學生從班級 QR／課程網址登入，也應先到我的看板，再自行加入課程。
+  await page.goto(course.url);
+  assert.equal(await page.locator("#loginButton").isVisible(), false);
+  await page.locator("#ntpcLoginButton").click();
+  await page.locator("#test-return").click();
+  await page.locator("#homeEmpty:not([hidden])").waitFor();
+  assert.equal(new URL(page.url()).search, "?view=home");
+  assert.equal(new URL(page.url()).hash, "");
+  assert.equal(await page.locator("#accountName").innerText(), "新北測試學生");
+  assert.equal(await page.locator("#homeCreate").isVisible(), false);
+  await page.locator("#homeJoin").click();
+  await page.locator("#homeJoinCode").fill(course.joinCode);
+  await page.locator("#homeJoinSubmit").click();
+  await page.waitForURL(
+    (url) => url.searchParams.get("board") === course.boardId,
+  );
+  await page.locator("#newPostButton").click();
+  await page.locator("#postTitle").fill("模擬新北學生投稿與保存");
+  await page
+    .locator("#postBody")
+    .fill("這是虛構學生流程測試，不代表官方帳號真人驗收。");
+  await page.locator("#postForm").evaluate((form) => form.requestSubmit());
+  const heading = page.getByRole("heading", {
+    name: "模擬新北學生投稿與保存",
+    exact: true,
+  });
+  await heading.waitFor();
+  await page.reload();
+  await heading.waitFor();
+  assert.equal(await page.locator("#ntpcLoginButton").isVisible(), false);
+  assert.equal(new URL(page.url()).searchParams.get("board"), course.boardId);
+  const row = service.store.board(course.boardId);
+  assert.equal(row.data.posts.length, 1);
+  assert.equal(row.data.members.length, 1);
+  assert.equal(row.data.members[0].email, "");
+  assert.equal(service.store.board("").data.posts.length, 0);
+  await page.locator("#teacherHomeButton").click();
+  await page.waitForURL((url) => url.searchParams.get("view") === "home");
+  await page.reload();
+  await page.locator("#homeGrid .home-card").first().waitFor();
+  await page.locator("#homeJoin").click();
+  await page.locator("#homeJoinCode").fill(second.joinCode);
+  await page.locator("#homeJoinSubmit").click();
+  await page.waitForURL((url) => url.searchParams.get("board") === second.boardId);
+  await page.locator("#board:not([hidden])").waitFor();
+  // 真正登出再登入測試替身，同一學生仍保留課程資格，不需重填代碼。
+  await page.goto(service.localUrl + "?view=home");
+  await page.locator("#homeLogout").click();
+  await page.goto(course.url);
+  await page.locator("#ntpcLoginButton").click();
+  await page.locator("#test-return").click();
+  await page.locator("#homeGrid .home-card").nth(1).waitFor();
+  assert.equal(new URL(page.url()).search, "?view=home");
+  await page.reload();
+  await page.locator("#homeGrid .home-card").nth(1).waitFor();
+  assert.equal(await page.locator("#homeTotal").innerText(), "2");
+  mkdirSync("artifacts", { recursive: true });
+  await page.screenshot({ path: "artifacts/student-home.png" });
+  assert.equal(await page.locator("#homeCreate").isVisible(), false);
+  assert.equal(await page.getByRole("link", { name: "開啟看板：未加入的私人課程", exact: true }).count(), 0);
+  await page.getByRole("link", { name: "開啟看板：新北學生獨立測試課程", exact: true }).click();
+  await heading.waitFor();
+  await page.reload();
+  await heading.waitFor();
+  assert.equal(service.store.board(course.boardId).data.posts.length, 1);
+  assert.equal(service.store.board(course.boardId).data.members.length, 1);
+  assert.equal(JSON.stringify(service.store.board(privateCourse.boardId)), originalPrivate);
+  assert.deepEqual(errors, []);
+});
+
+test("browser: native migration returns pending status and only confirmed old identity sees original courses", async (t) => {
+  const { service, page, errors } = await environment(t);
+  const before = JSON.stringify(service.store.boards());
+  const url = service.auth.migrations.prepare(
+    teacher.sub,
+    service.localUrl.slice(0, -1),
+  );
+  await page.goto(url);
+  await page.locator("#test-return").click();
+  await page.getByText("新北身分已驗證。", { exact: false }).waitFor();
+  assert.equal(await page.locator("#teacherHome").isVisible(), false);
+  assert.equal(service.auth.migrations.pending().length, 1);
+  service.auth.migrations.confirm(service.auth.migrations.pending()[0].id);
+  await page.locator("#ntpcLoginButton").click();
+  await page.locator("#test-return").click();
+  await page.locator("#homeGrid .home-card").first().waitFor();
+  await page.reload();
+  await page.locator("#homeGrid .home-card").first().waitFor();
+  assert.equal(JSON.stringify(service.store.boards()), before);
+  assert.deepEqual(errors, []);
+});

@@ -1,0 +1,41 @@
+# 海山國小版的軟體更新與復原
+
+目前尚未發布正式版。以下為啟用海山更新來源後的操作。
+
+## 教師操作
+
+1. 首次安裝學校版 會建立獨立環境；原版資料透過 ZIP 移轉，不覆蓋原版安裝。學校版後續一般更新不勾選「重設」。
+2. 之後從桌面管理視窗「軟體更新」按「檢查更新」，有新版時按「下載新版」。這兩步可以在上課時進行。
+3. 上課結束後按「結束授課並更新」，確認才停止新請求，等待既有投稿、教材與分享工作完成。未完成會取消這次更新，恢復服務。
+4. 安裝器在替換舊程式前建立並核對本機復原點。磁碟空間、權限或程序占用導致備份失敗時停止，原程式與資料保留。
+5. 成功後重新開啟管理視窗，回到原網址授課。其他使用者仍在授課時，安裝器會拒絕更新；全機安裝可能需要 Windows 管理員確認。
+
+沒有背景強制安裝、退出時自動安裝或定時重新啟動。網路不通時仍能使用原課程。尚未按更新前，老師可繼續授課；關閉程式後下次按「檢查更新」，完整且符合最新正式清單的快取會重新校驗後沿用，否則重新下載。自訂 `--user-data-dir` 不提供線上一鍵安裝，資訊組應另存該目錄並手動更新。
+
+## 更新前備份
+
+桌面「軟體更新 → 開啟更新前備份」。預設位置：`%APPDATA%\HSPS MyPad\update-backups\時間-隨機碼`。每份包含原機 `data/`、`tls/`、`Local State`，若有學校外部 PEM 也會保存；`COMPLETE.json` 記錄逐檔 SHA-256，只有該檔存在才代表備份完整。全機更新也逐一備份其他已登錄 Windows 使用者的產品資料。
+
+這是含私人授權資料的**同機復原點**，不是可分享的課程 ZIP，不能放到公開 Drive。Windows 加密授權只適用原 Windows 使用者；搬移課程仍使用整機 ZIP 或教師課程 ZIP。復原點不自動刪除，應由資訊組定期評估磁碟空間。重設與解除安裝會刪除內部復原點，外部 ZIP／Drive 備份不受影響。
+
+復原需先完全結束 MyPad，由資訊組核對 COMPLETE.json 及每個檔案雜湊，另存目前資料，再將同一 Windows 使用者的備份項目復原至原位置。不提供自動降版或無條件覆寫。不要使用原版或較舊安裝器進行降版；先由資訊組核對產品及資料相容性。
+
+## 維護與發布
+
+- 正式來源：`https://github.com/coollinyoung/hsps-mypad-standalone/releases/latest/download/MyPad-Update.json`。只查詢公開版本，不上傳教師帳號、課程或備份；GitHub 仍可見一般連線資訊。
+- `src/desktop/online-update.cjs` 驗證固定 Ed25519 公鑰、產品、x64、正式版本、固定倉庫網址、大小與 SHA-256。HTTP 降級、異常轉址、較舊版本、簽章錯誤及不完整下載都不安裝。
+- `update-runner.ps1` 先寫入本次啟動確認；桌面收到相符 PID 才結束服務，無回應時保留原服務。然後等原程序正常結束，再次核對安裝檔後執行 NSIS；不強制結束程序。`installer.nsh` 在舊移除器之前備份，備份失敗回傳 44；仍使用中回傳 43；清理失敗 42。
+- `src/server/maintenance.mjs` 追蹤回應與非同步處理，更新前先擋新請求，既有工作未結束不得關閉資料庫。
+- **保管簽章私鑰**：`resources/update-signing-private.pem` 已忽略，不能提交 Git、打包或顯示內容。應由維護者離線備份；不可每次發布重新產生。遺失後舊程式不能信任新金鑰，需要另外規劃人工安裝的金鑰轉換版本。公鑰 `src/desktop/update-public.pem` 隨程式與 Git 發布。
+- 建置 EXE 後執行 `node tools/sign-update.mjs`，再產生資訊組／離線包、校驗碼，最後發布。Release 需包含 MyPad-Update.json；不能覆寫已公開版本或先發布清單再替換安裝檔。
+- 更新清單簽章不是 Windows Authenticode；不能宣稱安裝器已取得 Windows 程式碼簽章。
+
+詳見 [驗收紀錄](VALIDATION.md)、[安裝資料政策](INSTALL-LIFECYCLE.md)。只適用本機版，不更新雲端 MyPad。
+
+## 安裝檔位置與失敗診斷
+
+預設更新資料夾為 %APPDATA%/HSPS MyPad/updates，不是 Windows 的「下載」。每次下載使用 download-隨機字串/MyPad-Setup.exe；在桌面更新頁按「開啟下載資料夾」，完成下載時會選取該檔。重新檢查更新會重驗原簽章、大小及 SHA-256，只有與目前新版一致的完整檔案才沿用。
+
+本版使用 Start-Process 啟動獨立 worker，收到相符 PID 後才結束授課。worker 於下載子資料夾寫入 update-install-log.json，記錄等待結束、校驗、安裝及重新開啟；主資料夾 update-result.json 記錄版本、安裝退出碼與失敗階段，不記錄課程或權杖。
+
+早期版本以 attached 子程序加 unref 的方式啟動，舊 MyPad 結束時 worker 也會停止。先前把中斷歸因於測試宿主並改成分段執行，只證明安裝器及資料保存，未證明完整自動接續；該說法已在前次安裝接續修正的驗收中更正。參考 [Node.js 子程序說明](https://nodejs.org/api/child_process.html#optionsdetached)與 [Microsoft Start-Process](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/start-process)。
