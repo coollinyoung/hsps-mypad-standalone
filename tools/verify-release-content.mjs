@@ -83,4 +83,4 @@ for(const line of sums){const [,sha,name]=line.match(/^([a-f0-9]{64})  (.+)$/);a
 await win.happyDOM.close();
 fs.mkdirSync('artifacts',{recursive:true});
 fs.writeFileSync(revision?`artifacts/v${version}-docs-${revision}-validation.json`:candidate?'artifacts/candidate-content-validation.json':'artifacts/release-content-validation.json',JSON.stringify({version,revision,candidate,slides:slides.length,staticOnly:true,reports},null,2));
-console.log(JSON.stringify({version,candidate,slides:46,packages:reports.length,checksums:sums.length,staticOnly:true}));
+console.log(JSON.stringify({version,candidate,slides:slides.length,packages:reports.length,checksums:sums.length,staticOnly:true}));

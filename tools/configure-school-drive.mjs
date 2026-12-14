@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
-import { loadDriveClient } from '../src/server/drive-client.mjs';
+import { loadDriveClient, schoolProjectId } from '../src/server/drive-client.mjs';
 
 export function bindSchoolDrive(resources, source, project, email) {
   const policyPath = path.join(resources, 'school-google-project.json');
@@ -11,8 +11,9 @@ export function bindSchoolDrive(resources, source, project, email) {
   const current = JSON.parse(fs.readFileSync(policyPath,'utf8'));
   const digest = createHash('sha256').update(email.trim().toLowerCase()).digest('hex');
   if (current.maintainerSha256 !== digest) throw Error('維護帳號與海山指定帳號不符。');
-  if (!/^hsps-[a-z0-9-]{1,24}[a-z0-9]$/.test(project)) throw Error('請核對海山專案 ID。');
-  if (fs.existsSync(clientPath) || current.clientId || current.projectId)
+  if (project !== schoolProjectId || current.projectId !== schoolProjectId)
+    throw Error('請核對海山專案 ID，僅接受 hsps-mypad。');
+  if (fs.existsSync(clientPath) || current.clientId)
     throw Error('已有綁定。這是首次設定工具，不會覆寫既有用戶端。');
   let config;
   try {

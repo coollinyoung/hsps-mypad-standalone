@@ -3,6 +3,7 @@
  * 僅供 Windows loopback + PKCE 使用，絕不搭配 GitHub 中繼。 */
 import fs from "node:fs";
 import path from "node:path";
+export const schoolProjectId = "hsps-mypad";
 /** 校方公開設定只記錄專案／用戶端識別碼；不含 secret、權杖或教師資料。
  * 比對實際 JSON，防止打包時誤放原作者或其他 Cloud 專案的用戶端。
  * 維護帳號欄位是管理紀錄，不代表此函式可證明 Google IAM 所有權或帳單狀態。
@@ -10,7 +11,7 @@ import path from "node:path";
 export function validateSchoolClient(config, policy) {
   if (policy?.schema !== 1 || policy.edition !== 'hsps-mypad-standalone' ||
       policy.maintainerSha256 !== '808926da4cf8ee491a052e783923bd7d8147a9368daca89a982aae86bbc02144' || !policy.projectId || !policy.clientId ||
-      ['magnetic-alloy-517217-k7','pcps-mypad'].includes(policy.projectId) || !/^hsps-[a-z0-9-]+$/.test(policy.projectId) ||
+      policy.projectId !== schoolProjectId ||
       config?.installed?.project_id !== policy.projectId || config.installed.client_id !== policy.clientId)
     throw Error('Google 設定尚未核對為海山國小專用專案，請洽學校維護者。');
 }
@@ -44,6 +45,8 @@ export function loadDriveClient(resourceRoot) {
   const policyFile = path.join(resourceRoot, 'school-google-project.json');
   const policy = fs.existsSync(policyFile) ? JSON.parse(fs.readFileSync(policyFile, 'utf8')) : null;
   validateSchoolClient(config, policy);
+  if (typeof config.installed.client_secret !== 'string' || !config.installed.client_secret.trim())
+    throw Error('請重新核對海山電腦版 OAuth 設定，缺少用戶端資料。');
   return {
     clientId: config.installed.client_id,
     clientSecret: String(config.installed.client_secret || ""),

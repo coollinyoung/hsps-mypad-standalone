@@ -14,7 +14,7 @@ const require=createRequire(import.meta.url);
 const {cleanData,productNames}=require('../src/desktop/install-cleanup.cjs');
 const {verifyManifest,manifestUrl}=require('../src/desktop/online-update.cjs');
 const pkg=JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url)));
-const policy={schema:1,edition:'hsps-mypad-standalone',maintainerSha256:'808926da4cf8ee491a052e783923bd7d8147a9368daca89a982aae86bbc02144',projectId:'hsps-test',clientId:'123-hsps.apps.googleusercontent.com'};
+const policy={schema:1,edition:'hsps-mypad-standalone',maintainerSha256:'808926da4cf8ee491a052e783923bd7d8147a9368daca89a982aae86bbc02144',projectId:'hsps-mypad',clientId:'123-hsps.apps.googleusercontent.com'};
 test('school client binding rejects other projects, old publisher, and missing policy',()=>{
   const config={installed:{project_id:policy.projectId,client_id:policy.clientId}};
   validateSchoolClient(config,policy);

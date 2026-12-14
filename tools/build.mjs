@@ -29,7 +29,8 @@ for (const folder of ["cmaps", "standard_fonts", "wasm"])
     pdf[folder + "/" + file] = new Uint8Array(
       await readFile(path.join(root, "node_modules/pdfjs-dist", folder, file)),
     );
-const pdfData = Buffer.from(zipSync(pdf, { level: 9 })).toString("base64");
+// ZIP 的 DOS 時間採本地時區。固定資產時間，讓重新建置時能逐位元組核對安裝包。
+const pdfData = Buffer.from(zipSync(pdf, { level: 9, mtime: new Date(2000, 0, 1) })).toString("base64");
 const client = await build({
   entryPoints: [path.join(root, "src/web/client.js")],
   bundle: true,

@@ -4,7 +4,7 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { extractFile, listPackage } from '@electron/asar';
-import { loadDriveClient } from '../src/server/drive-client.mjs';
+import { loadDriveClient, schoolProjectId } from '../src/server/drive-client.mjs';
 const version = JSON.parse(fs.readFileSync('package.json')).version;
 const resources = path.resolve(process.argv[2] || 'release/win-unpacked', 'resources');
 const archive = path.join(resources, 'app.asar');
@@ -17,7 +17,8 @@ assert.ok(fs.readFileSync(path.join(resources, 'drive-desktop.json')).equals(fs.
 assert.deepEqual(fs.readFileSync(path.join(resources, 'school-google-project.json')), fs.readFileSync('resources/school-google-project.json'));
 // 驗證包內實際用戶端與公開學校專案識別一致，輸出只記錄非機密 projectId。
 const schoolPolicy = JSON.parse(fs.readFileSync('resources/school-google-project.json'));
-assert.match(schoolPolicy.projectId, /^hsps-[a-z0-9-]+$/);
+assert.equal(schoolPolicy.projectId, schoolProjectId);
+assert.ok(schoolPolicy.clientId, 'Missing school OAuth client ID');
 assert.equal(loadDriveClient(resources).clientId, schoolPolicy.clientId);
 let checked = 0;
 for (const file of files.filter(p => /^\/(src|dist)\//.test(p))) {

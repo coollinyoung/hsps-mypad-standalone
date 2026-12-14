@@ -19,7 +19,7 @@ fs.mkdirSync(resources);
 fs.writeFileSync(
   path.join(resources, "drive-desktop.json"),
   JSON.stringify({
-    installed: { client_id: clientId, project_id: "hsps-test-desktop" },
+    installed: { client_id: clientId, project_id: "hsps-mypad", client_secret: "fixture-only" },
   }),
 );
 fs.writeFileSync(
@@ -28,7 +28,7 @@ fs.writeFileSync(
     schema: 1,
     edition: "hsps-mypad-standalone",
     maintainerSha256: JSON.parse(fs.readFileSync("resources/school-google-project.json")).maintainerSha256,
-    projectId: "hsps-test-desktop",
+    projectId: "hsps-mypad",
     clientId,
   }),
 );

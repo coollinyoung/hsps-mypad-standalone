@@ -2,7 +2,7 @@
   "schema": 1,
   "edition": "hsps-mypad-standalone",
   "maintainerSha256": "808926da4cf8ee491a052e783923bd7d8147a9368daca89a982aae86bbc02144",
-  "projectId": null,
+  "projectId": "hsps-mypad",
   "clientId": null,
-  "status": "pending-school-authorization"
+  "status": "project-confirmed-awaiting-oauth"
 }

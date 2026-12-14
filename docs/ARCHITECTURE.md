@@ -48,7 +48,7 @@ Electron 本機管理程式 → 每環境獨立 CA／裝置信任 → Node HTTPS
 
 ## 身分與資料邊界
 
-教師 Drive：`teacher-drive.mjs` 只用 drive.file、桌面 PKCE 及 loopback；Google 連線不取代新北登入。首頁首次授權提示，後續加密 refresh token 沿用。完整 ZIP 上傳前搜尋 ownedByMe、canAddChildren 與 appProperties 標記的 MyPad 資料夾；必要時在 root 建立，metadata parents 指定目的地，最終重讀 parents／大小／SHA-256 核對。每次查雲端，不依本機快取冒認別人的同名資料夾。發布者統一設定學校用戶端，教師不進 Cloud；海山版尚待校方開通專案與真人 Drive 驗收。
+教師 Drive：`teacher-drive.mjs` 只用 drive.file、桌面 PKCE 及 loopback；Google 連線不取代新北登入。首頁首次授權提示，後續加密 refresh token 沿用。完整 ZIP 上傳前搜尋 ownedByMe、canAddChildren 與 appProperties 標記的 MyPad 資料夾；必要時在 root 建立，metadata parents 指定目的地，最終重讀 parents／大小／SHA-256 核對。每次查雲端，不依本機快取冒認別人的同名資料夾。發布者統一設定學校用戶端，教師不進 Cloud；海山版固定使用 hsps-mypad，尚待 OAuth 設定與真人 Drive 驗收。
 
 新北 Email 只作顯示，不以同名或 Email 自動合併舊身分。教師職稱必須是官方簽署欄位，只用於首次認領與可指定協同教師資格；不自動授予所有課程權限。
 

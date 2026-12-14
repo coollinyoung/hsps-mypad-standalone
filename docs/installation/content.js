@@ -4,7 +4,7 @@ const SLIDES = [
     "chapter": "開始",
     "title": "海山國小 MyPad",
     "lead": "先準備一台 Windows 教師電腦，學生用瀏覽器加入。",
-    "body": "<div class=\"split wide\"><div><ol class=\"steps\"><li><div><b>核對版本</b><p>桌面捷徑是「海山國小 MyPad」，左側顯示 HSPS MyPad。</p></div></li><li><div><b>確認備份方式</b><p>0.9.0 試用版可匯出本機 ZIP，Google Drive 等待校方開通。</p></div></li><li><div><b>查看教學</b><p>右方 QR 碼連到安裝說明。課堂用的班級 QR 碼請從看板開啟。</p></div></li></ol></div><div style=\"text-align:center\"><button class=\"qr-button\" data-image aria-label=\"放大教學 QR 碼\"><img src=\"assets/guide-qr.svg\" alt=\"安裝教學 QR 碼\" style=\"width:min(220px,55vw)\"></button><p><button data-qr class=\"button\">分享安裝教學</button></p></div></div>"
+    "body": "<div class=\"split wide\"><div><ol class=\"steps\"><li><div><b>核對版本</b><p>桌面捷徑是「海山國小 MyPad」，左側顯示 HSPS MyPad。</p></div></li><li><div><b>確認備份方式</b><p>可先匯出本機 ZIP。若 Drive 顯示「尚未啟用」，請洽資訊組確認版本。</p></div></li><li><div><b>查看教學</b><p>右方 QR 碼連到安裝說明。課堂用的班級 QR 碼請從看板開啟。</p></div></li></ol></div><div style=\"text-align:center\"><button class=\"qr-button\" data-image aria-label=\"放大教學 QR 碼\"><img src=\"assets/guide-qr.svg\" alt=\"安裝教學 QR 碼\" style=\"width:min(220px,55vw)\"></button><p><button data-qr class=\"button\">分享安裝教學</button></p></div></div>"
   },
   {
     "chapter": "安裝",
@@ -57,13 +57,13 @@ const SLIDES = [
   {
     "chapter": "備份",
     "title": "課後匯出本機 ZIP",
-    "lead": "試用階段請優先用本機完整備份。",
+    "lead": "更新或還原前請先另存完整備份。",
     "body": "<ol class=\"steps\"><li><div><b>開始備份</b><p>開啟管理畫面的「資料與備份」，往下找到「完整備份」。</p></div></li><li><div><b>妥善保存</b><p>另存至受保護的位置。完整 ZIP 含班級資料，請勿放到公開連結。</p></div></li><li><div><b>還原前</b><p>先另存目前課程，核對備份內容與數量。還原會取代目前看板。</p></div></li></ol>"
   },
   {
     "chapter": "Google Drive",
     "title": "校方開通後，教師各自授權",
-    "lead": "0.9.0 試用版顯示「尚未啟用」。以下操作適用於後續已設定的安裝包。",
+    "lead": "校方專案已建立。以下步驟適用於已設定電腦版 OAuth 的安裝包。",
     "body": "<ol class=\"steps\"><li><div><b>確認帳號</b><p>教師登入後按「授權 Google Drive」，核對要儲存備份的帳號。</p></div></li><li><div><b>匯出備份</b><p>選擇匯出備份 ZIP 到 Google Drive。MyPad 資料夾內同日檔名從 -1、-2 依序編號。</p></div></li><li><div><b>匯入備份</b><p>選擇從 Google Drive 匯入備份 ZIP，檢查內容後再決定是否還原。</p></div></li></ol>"
   },
   {

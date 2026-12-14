@@ -862,13 +862,13 @@ test("Desktop configuration rejects web credentials and user tokens", () => {
   fs.writeFileSync(
     file,
     JSON.stringify({
-      installed: { client_id: clientId, client_secret: "FAKE", project_id: 'hsps-test-project' },
+      installed: { client_id: clientId, client_secret: "FAKE", project_id: 'hsps-mypad' },
     }),
   );
   assert.throws(() => loadDriveClient(directory), /海山國小/);
   fs.writeFileSync(path.join(directory, 'school-google-project.json'), JSON.stringify({
     schema: 1, edition: 'hsps-mypad-standalone', maintainerSha256: '808926da4cf8ee491a052e783923bd7d8147a9368daca89a982aae86bbc02144',
-    projectId: 'hsps-test-project', clientId,
+    projectId: 'hsps-mypad', clientId,
   }));
   assert.deepEqual(loadDriveClient(directory), {
     clientId,
