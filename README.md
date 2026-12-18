@@ -30,6 +30,6 @@ MyPad 海山國小版｜海山國小專用的 Windows 共學牆，目前仍待�
 
 在 Windows 使用 Node.js 24，執行 `npm ci`、`npm run build`、`npm test`。執行 `npm run preview` 建立無 Drive 的試用包，再執行 `node tools/check-preview.mjs` 解包驗證。正式建置 `npm run dist` 先檢查校方 OAuth 設定。切勿提交憑證、簽章私鑰或教師資料。
 
-以[板橋國小版 v1.0.23](https://github.com/coollinyoung/pcps-mypad-standalone/tree/dd80eb05ba0cbc22afbaf20c379c120b87b0a4c2)為範本。兩版資料目錄、連接埠、安裝識別與更新簽章各自獨立。
+以[板橋國小版 v1.0.23](https://github.com/coollinyoung/pcps-mypad-standalone/tree/f5803d43ec4e52471eaa68de1b1b9ce5dc8b7315)為範本。兩版資料目錄、連接埠、安裝識別與更新簽章各自獨立。
 
 MyPad由板橋國小 楊凱文製作　[Email:coollinyoung@gmail.com](mailto:coollinyoung@gmail.com)
